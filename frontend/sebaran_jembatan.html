@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sebaran Jembatan Kota Yogyakarta</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Leaflet MarkerCluster -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding-top: 80px; /* space for fixed header */
+        }
+
+        #map {
+            height: calc(100vh - 70px); ;
+            width: 100%;
+            top: -10px;
+        }
+
+        .leaflet-control-zoom {
+            top: 30px !important; /* posisi aman di bawah header */
+            left: 10px;
+        }
+
+        /* Legend CSS */
+        .leaflet-bottom.leaflet-left .legend {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            margin-right: 6px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+        }
+
+        .legend-line {
+            width: 20px;
+            height: 2px;
+            margin-right: 6px;
+            background: red;
+            border-top: 2px dashed red;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <div id="header"></div>
+
+    <!-- Peta -->
+    <div id="map"></div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Load Header -->
+    <script>
+        fetch("../include/header.html")
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById("header").innerHTML = data;
+            })
+            .catch(error => console.error("Gagal memuat header:", error));
+    </script>
+
+    <!-- Peta & Marker -->
+    <script>
+        // Inisialisasi peta
+        const map = L.map('map', { zoomControl: false }).setView([-7.7972, 110.3688], 12);
+        L.control.zoom({ position: 'topleft' }).addTo(map);
+
+        // Basemap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        // Marker cluster
+        const markers = L.markerClusterGroup();
+
+        // Load GeoJSON Jembatan
+        fetch('../data/sebaran_jembatan.geojson')
+            .then(res => res.json())
+            .then(data => {
+                const geoLayer = L.geoJSON(data, {
+                    pointToLayer: (feature, latlng) => {
+                        let kondisi = feature.properties.kondisi;
+                        let warna = kondisi === "Baik" ? "green" :
+                                    kondisi === "Sedang" ? "orange": "gray";
+                        return L.marker(latlng, {
+                            icon: L.divIcon({
+                                className: "custom-marker",
+                                html: `<div style="background:${warna};width:14px;height:14px;border-radius:50%;border:2px solid white;"></div>`
+                            })
+                        });
+                    },
+                    onEachFeature: (feature, layer) => {
+                        let p = feature.properties;
+                        let lat = p.latitude ? parseFloat(p.latitude).toFixed(5) : '-';
+                        let lon = p.longitude ? parseFloat(p.longitude).toFixed(5) : '-';
+                        let popupHTML = `
+                            <div style="font-size:13px;font-family:Arial,sans-serif;line-height:1.4;">
+                                <h6 style="margin-bottom:6px;font-weight:600;color:#0056b3;">${p.nama_jembatan || 'Jembatan Tanpa Nama'}</h6>
+                                <table style="border-collapse: collapse; width: 100%;">
+                                    <tr><td style="font-weight:600;width:40%;">ID Jembatan</td><td>: ${p.id || '-'}</td></tr>
+                                    <tr><td style="font-weight:600;">Kondisi</td><td>: ${p.kondisi || '-'}</td></tr>
+                                    <tr><td style="font-weight:600;">Latitude</td><td>: ${lat}</td></tr>
+                                    <tr><td style="font-weight:600;">Longitude</td><td>: ${lon}</td></tr>
+                                    <tr><td style="font-weight:600;">Kemantren</td><td>: ${p.kemantren || '-'}</td></tr>
+                                    <tr><td style="font-weight:600;">Kelurahan</td><td>: ${p.kelurahan || '-'}</td></tr>
+                                    <tr><td style="font-weight:600;">Alamat</td><td>: ${p.alamat || '-'}</td></tr>
+                                </table>
+                            </div>
+                        `;
+                        layer.bindPopup(popupHTML);
+                    }
+                });
+
+                markers.addLayer(geoLayer);
+                map.addLayer(markers);
+                map.fitBounds(markers.getBounds());
+            })
+            .catch(err => console.error('❌ Gagal load GeoJSON Jembatan:', err));
+
+        // Load Batas Administrasi
+        fetch('../data/batas_administrasi.geojson')
+            .then(res => res.json())
+            .then(data => {
+                const batasLayer = L.geoJSON(data, {
+                    style: {
+                        color: 'red',
+                        weight: 2,
+                        opacity: 0.8,
+                        dashArray: '6,6',
+                        fillOpacity: 0
+                    },
+                    onEachFeature: (feature, layer) => {
+                        const kemantren = feature.properties.kemantren || '-';
+                        const kelurahan = feature.properties.kelurahan || '-';
+                        const luas = feature.properties.luas ? feature.properties.luas.toLocaleString() + ' km²' : '-';
+                        layer.bindPopup(`
+                            <div style="font-size:13px;font-family:Arial,sans-serif;">
+                                <strong>Batas Administrasi</strong><br>
+                                Kemantren: ${kemantren}<br>
+                                Kelurahan: ${kelurahan}<br>
+                                Luas: ${luas}
+                            </div>
+                        `);
+                    }
+                });
+                batasLayer.addTo(map);
+            })
+            .catch(err => console.error('❌ Gagal load GeoJSON Batas Administrasi:', err));
+
+        // Tambahkan Legenda
+        const legend = L.control({ position: 'bottomleft' });
+        legend.onAdd = function(map) {
+            const div = L.DomUtil.create('div', 'legend');
+            div.innerHTML = `
+            <div class="legend-title" style="text-align: center"><strong>LEGENDA</strong></div>
+                <div class="legend-item"><div class="legend-color" style="background: green;"></div>Jembatan Kondisi Baik</div>
+                <div class="legend-item"><div class="legend-color" style="background: orange;"></div>Jembatan Kondisi Sedang</div>
+                <div class="legend-item" style="dash"><div class="legend-line"></div>Batas Kelurahan </div>
+            `;
+            return div;
+        };
+        legend.addTo(map);
+
+    </script>
+</body>
+</html>

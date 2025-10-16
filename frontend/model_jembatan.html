@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <title>WebGIS Jembatan - Cesium Globe</title>
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+    <script src="https://unpkg.com/@esri/arcgis-rest-request@4/dist/bundled/request.umd.js"></script>
+    <script src="https://unpkg.com/@esri/arcgis-rest-geocoding@4/dist/bundled/geocoding.umd.js"></script>
+    <style>
+        html,
+        body,
+        #cesiumContainer {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        #cesiumContainer {
+            position: relative;
+            /* pastikan ini ada */
+            z-index: 0;
+            /* pastikan ini agar popup lebih atas */
+        }
+
+        #popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+            z-index: 1000;
+            /* pastikan popup di atas semuanya */
+            max-width: 80vw;
+            max-height: 80vh;
+            color: white;
+            text-align: center;
+        }
+
+        #popup img,
+        .cesium-photo-icon {
+            max-width: 70vw;
+            max-height: 60vh;
+            border-radius: 50%;
+            margin-bottom: 10px;
+        }
+
+        #popup button {
+            margin: 0 10px;
+            padding: 8px 16px;
+            cursor: pointer;
+        }
+
+        #closePopup {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: transparent;
+            border: none;
+            font-size: 25px;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="cesiumContainer"></div>
+    <div id="popup">
+        <button id="closePopup">&times;</button>
+        <img id="popupImage" src="" alt="Photo" />
+        <div style="text-align:center;">
+            <button id="prevBtn">Prev</button>
+            <button id="nextBtn">Next</button>
+        </div>
+    </div>
+    <script>
+        Cesium.Ion.defaultAccessToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIzNzlmMWFhOC1lOTAzLTQ0MzMtODkyYS02OTNhMTVlMzk0YTAiLCJpZCI6MzQzNDE4LCJpYXQiOjE3NTk0NjE1MDJ9.-Vpr_4j0UvSZRDo2NZvgy7b5bhB156_A6Y1898NcEqc";
+
+        const viewer = new Cesium.Viewer("cesiumContainer", {
+            terrain: Cesium.Terrain.fromWorldTerrain(),
+            baseLayerPicker: true,
+            geocoder: false,
+            homeButton: true,
+            sceneModePicker: true,
+            navigationHelpButton: true,
+            animation: false,
+            timeline: false,
+            fullscreenButton: true
+        });
+
+        (async function () {
+            const tileset1 = await Cesium.Cesium3DTileset.fromIonAssetId(3775823);
+            viewer.scene.primitives.add(tileset1);
+
+            const tileset2 = await Cesium.Cesium3DTileset.fromIonAssetId(3845651);
+            viewer.scene.primitives.add(tileset2);
+            const tileset3 = viewer.scene.primitives.add(
+                await Cesium.Cesium3DTileset.fromIonAssetId(3857365),
+            );
+
+
+            viewer.zoomTo(tileset2);
+        })();
+
+
+        const poweredByEsri = new Cesium.Credit("Powered by <a href='https://www.esri.com/en-us/home' target='_blank'>Esri</a>", true)
+        viewer.creditDisplay.addStaticCredit(poweredByEsri);
+
+        const arcGisTerrain = new Cesium.ProviderViewModel({
+            name: "ArcGIS World Terrain",
+            iconUrl: "https://www.arcgis.com/sharing/rest/content/items/58a541efc59545e6b7137f961d7de883/info/thumbnail/thumbnail1585609861151.png",
+            creationFunction: () => {
+                return Cesium.ArcGISTiledElevationTerrainProvider.fromUrl("https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer")
+            }
+        })
+        viewer.terrainProviderViewModels = [arcGisTerrain];
+
+        viewer.creditDisplay.addStaticCredit(new Cesium.Credit("Sources: Maxar, Airbus DS, USGS, NGA, NASA, CGIAR, GEBCO, N Robinson, NCEAS, NLS, OS, NMA, Geodatastyrelsen and the GIS User Community", false));
+        const povPoints = [
+            {
+                name: "POV 1",
+                lon: 110.3707705,
+                lat: -7.7624517999976,
+                pKey: 1409776319358081,
+                icon: "https://cdn-icons-png.flaticon.com/512/684/684908.png"
+            },
+            {
+                name: "POV 2",
+                lon: 110.3712,
+                lat: -7.7626,
+                pKey: 206814204332463,
+                icon: "https://cdn-icons-png.flaticon.com/512/684/684908.png"
+            },
+            {
+                name: "POV 3",
+                lon: 110.3703,
+                lat: -7.7623,
+                pKey: 1409776319358081,
+                icon: "https://cdn-icons-png.flaticon.com/512/684/684908.png"
+            }
+        ];
+
+        povPoints.forEach(pov => {
+            viewer.entities.add({
+                name: pov.name,
+                position: Cesium.Cartesian3.fromDegrees(pov.lon, pov.lat, 20),
+                billboard: {
+                    image: pov.icon,
+                    width: 36,
+                    height: 36,
+                    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+                },
+                description: `
+            <a href="https://www.mapillary.com/app/?lat=-7.7623&lng=110.3703&z=19.9&menu=true&focus=photo&pKey=1409776319358081"
+   target="_blank" rel="noopener noreferrer">
+   Lihat POV di Mapillary
+</a>
+
+        `
+            });
+        });
+
+
+        const bridgeLon = 110.421;  // ganti sesuai koordinat jembatan kamu
+        const bridgeLat = -7.782;
+        const bridgeHeight = 30; // tinggi lingkaran mengambang (meter di atas permukaan tanah)
+
+        const floatingPhotoEntity = viewer.entities.add({
+            name: 'Floating Photo Icon',
+            position: Cesium.Cartesian3.fromDegrees(bridgeLon, bridgeLat, bridgeHeight),
+            billboard: {
+                image: photos[0], // tampilkan foto pertama sebagai thumbnail
+                width: 48,
+                height: 48,
+                heightReference: Cesium.HeightReference.NONE,
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM
+            }
+        });
+
+
+
+
+        viewer.zoomTo(floatingCircle);
+        const photos = [
+            "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1506748686214-e9df14d4d9d0?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1506749190699-33e1f6e7b0f3?auto=format&fit=crop&w=800&q=80"
+        ];
+        let currentIndex = 0;
+
+        // Popup controls
+        const popup = document.getElementById('popup');
+        const popupImage = document.getElementById('popupImage');
+        const closePopup = document.getElementById('closePopup');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        // Event klik lingkaran di Cesium
+        const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+
+        handler.setInputAction(function (click) {
+            const picked = viewer.scene.pick(click.position);
+            if (!Cesium.defined(picked) || !picked.id) return;
+
+            if (picked.id === floatingPhotoEntity) {
+                currentIndex = 0;
+                popupImage.src = photos[currentIndex];
+                popup.style.display = 'block';
+                return;
+            }
+
+            if (picked.id.name) {
+                const pov = povPoints.find(p => p.name === picked.id.name);
+                if (pov) {
+                    window.open(`https://www.mapillary.com/app/?lat=${pov.lat}&lng=${pov.lon}&z=19.9&menu=true&focus=photo&pKey=${pov.pKey}`, "_blank");
+                }
+            }
+        }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+
+        // Tombol close popup
+        closePopup.addEventListener('click', () => {
+            popup.style.display = 'none';
+        });
+
+        // Tombol prev
+        prevBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex - 1 + photos.length) % photos.length;
+            popupImage.src = photos[currentIndex];
+        });
+
+        // Tombol next
+        nextBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % photos.length;
+            popupImage.src = photos[currentIndex];
+        });
+
+    </script>
+</body>
+
+</html>

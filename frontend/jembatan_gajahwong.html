@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Informasi Jembatan</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Cesium.js"></script>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/mapillary-js@4.0.0/dist/mapillary.min.css" />
+  <script src="https://unpkg.com/mapillary-js@4.0.0/dist/mapillary.min.js"></script>
+  <script src="https://unpkg.com/mapillary-js@4.1.1/dist/mapillary.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/mapillary-js@4.1.1/dist/mapillary.min.css" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+
+  <style>
+    body {
+      background-color: #f8f9fa;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    h4.section-title {
+      text-align: center;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+      color: #002F87;
+      position: relative;
+    }
+
+    h4.section-title::before,
+    h4.section-title::after {
+      content: "";
+      display: inline-block;
+      width: 40px;
+      height: 2px;
+      background-color: #ffb703;
+      vertical-align: middle;
+      margin: 0 10px;
+    }
+
+    .table-informasi {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 2rem;
+    }
+
+    .table-informasi td {
+      border: 1px solid #dee2e6;
+      padding: 10px 12px;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    .label {
+      font-weight: 600;
+      color: #002F87;
+      width: 25%;
+      background: #f1f5ff;
+    }
+
+    .value {
+      width: 25%;
+    }
+
+    #cesiumContainer {
+      height: 650px;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    #map {
+      height: 400px;
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 2rem;
+    }
+
+    .foto-jembatan img {
+      border-radius: 10px;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    #mapillaryPopup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80%;
+      height: 80%;
+      background: #000;
+      z-index: 9999;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #mapillaryClose {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      background: red;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #cesiumContainer:-webkit-full-screen,
+    #cesiumContainer:-moz-full-screen,
+    #cesiumContainer:-ms-fullscreen,
+    #cesiumContainer:fullscreen {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+    .foto-mini {
+    max-width: 100%;
+    max-height: 350px; 
+    object-fit: cover;
+    padding: 20px;
+    }
+    .dokumen-btn {
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dokumen-btn:hover {
+    background-color: #213878;
+    color: #fff;
+  }
+  </style>
+</head>
+
+<script>
+  fetch("../include/header.html")
+    .then(response => response.text())
+    .then(data => {
+      document.getElementById("header").innerHTML = data;
+    })
+    .catch(error => console.error("Gagal memuat header:", error));
+</script>
+
+<body>
+  <div id="header"></div>
+  <div class="container py-5">
+    <h4 class="text-center mb-4" style="margin-top: 60px;">Informasi Jembatan Gajah Wong</h4>
+    <table class="table-informasi">
+      <tr>
+        <td class="label">Nama Ruas Jalan</td>
+        <td class="value">Jalan Perintis Kemerdekaan - Jalan Ngeksigondo</td>
+        <td class="label">Latitude</td>
+        <td class="value">-7.81893° LS</td>
+
+      </tr>
+      <tr>
+        <td class="label">Nomor Jembatan</td>
+        <td class="value">1</td>
+        <td class="label">Longitude</td>
+        <td class="value">110.394624° BT</td>
+      </tr>
+      <tr>
+        <td class="label">Nama Jembatan</td>
+        <td class="value">Jembatan Gajah Wong</td>
+        <td class="label">Kelurahan</td>
+        <td class="value">Pandeyan</td>
+      </tr>
+      <tr>
+        <td class="label">Tahun Pembangunan</td>
+        <td class="value">2019</td>
+        <td class="label">Kecamatan</td>
+        <td class="value">Umbulharjo</td>
+      </tr>
+      <tr>
+        <td class="label">Kondisi Jembatan (2025)</td>
+        <td class="value">Baik</td>
+        <td class="label">Jumlah Lajur</td>
+        <td class="value">2 Lajur, 2 Arah</td>
+      </tr>
+    </table>
+
+    <h4 class="section-title">Visualisasi 3D Jembatan</h4>
+    <div id="cesiumContainer"></div>
+
+    <div id="mapillaryPopup">
+      <button id="mapillaryClose">Tutup</button>
+      <div id="mly" style="width:100%;height:100%;"></div>
+    </div>
+
+  </div>
+  <div class="container py-5" style="margin-top: -100px;">
+    <h4 class="section-title">Google Earth Street View</h4>
+    <div class="ratio ratio-16x9">
+      <iframe
+        src="https://www.google.com/maps/embed?pb=!4v1760634016865!6m8!1m7!1s_Tlagm4VucGXNTX5kFtFZg!2m2!1d-7.818883619675905!2d110.3941429215405!3f89.98315349457464!4f0.3827014544644669!5f0.7820865974627469"
+        style="border:0; width:100%; height:350px;" allowfullscreen="" allow="accelerometer; gyroscope" loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade">
+      </iframe>
+    </div>
+  </div>
+
+  <h4 class="section-title" style="margin-top: -370px;">Detail Struktur Jembatan</h4>
+
+  <div class="row" style="padding: 90px; margin-top: -70px;">
+    <!-- Tabel A -->
+    <div class="col-md-6">
+      <table class="table table-bordered">
+        <tbody>
+          <tr>
+            <th colspan="2">Dimensi</th>
+          </tr>
+          <tr>
+            <td>Panjang</td>
+            <td>78,229 m</td>
+          </tr>
+          <tr>
+            <td>Lebar</td>
+            <td>6,971 m</td>
+          </tr>
+          <tr>
+            <td>Bentang</td>
+            <td>2</td>
+          </tr>
+          <tr>
+            <th colspan="2">Struktur Bangunan Atas</th>
+          </tr>
+          <tr>
+            <td>Tipe</td>
+            <td>Gelagar</td>
+          </tr>
+          <tr>
+            <td>Bahan</td>
+            <td>Beton</td>
+          </tr>
+          <tr>
+            <th colspan="2">Lantai</th>
+          </tr>
+          <tr>
+            <td>Bahan 1</td>
+            <td>Beton bertulang</td>
+          </tr>
+          <tr>
+            <td>Bahan 2</td>
+            <td>Aspal</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tabel B -->
+    <div class="col-md-6">
+      <table class="table table-bordered">
+        <tbody>
+          <tr>
+            <th colspan="2">Pondasi</th>
+          </tr>
+          <tr>
+            <td>Girder</td>
+            <td>Baja</td>
+          </tr>
+          <tr>
+            <td>Abutmen</td>
+            <td>Beton</td>
+          </tr>
+          <tr>
+            <td>Deck</td>
+            <td>Beton</td>
+          </tr>
+          <tr>
+            <td>Pier</td>
+            <td>Beton</td>
+          </tr>
+          <tr>
+            <td>Parapet</td>
+            <td>Beton</td>
+          </tr>
+          <tr>
+            <th colspan="2">KONDISI</th>
+          </tr>
+          <tr>
+            <td>Nilai Kondisi</td>
+            <td>Baik</td>
+          </tr>
+          <tr>
+            <td>Kerusakan</td>
+            <td>-</td>
+          </tr>
+          <tr>
+            <td>Penanganan</td>
+            <td>Rehabilitasi (perbaikan dan/atau perkuatan)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+<h4 class="section-title text-center fw-bold" style="margin-top: -60px; color:#213878;">
+  Dokumen Teknis Jembatan
+</h4>
+
+<div class="d-flex justify-content-center gap-3 flex-wrap mt-3">
+  <button class="btn btn-outline-primary dokumen-btn px-4 py-2" 
+          data-pdf="../data/JEMBATAN JALAN PERINTIS KEMERDEKAAN SISI SELATAN_131025.pdf">
+    📄 Dokumen Teknis Jembatan Sisi Selatan
+  </button>
+  <button class="btn btn-outline-primary dokumen-btn px-4 py-2" 
+          data-pdf="../data/JEMBATAN JALAN PERINTIS KEMERDEKAAN SISI UTARA.pdf">
+    📄 Dokumen Teknis Jembatan Sisi Utara
+  </button>
+</div>
+
+<!-- Modal fullscreen untuk PDF -->
+<div class="modal fade" id="pdfModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content bg-dark">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-white">📑 Pratinjau Dokumen</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <iframe id="pdfViewer" src="" width="100%" height="100%" style="border:none;"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <h4 class="section-title" style="margin-top: 60px;">Foto Jembatan</h4>
+<div class="row foto-jembatan g-3">
+  <div class="col-md-6">
+    <img src="../assets/atas.jpg" alt="Foto 1" class="img-fluid foto-mini">
+  </div>
+  <div class="col-md-6">
+    <img src="../assets/bawah.jpg" alt="Foto 2" class="img-fluid foto-mini">
+  </div>
+  <div class="col-md-6">
+    <img src="../assets/kanan.jpg" alt="Foto 3" class="img-fluid foto-mini">
+  </div>
+  <div class="col-md-6">
+    <img src="../assets/kiri.jpg" alt="Foto 4" class="img-fluid foto-mini">
+  </div>
+</div>
+
+  <script>
+    fetch('../include/header.html')
+      .then(response => response.text())
+      .then(data => document.getElementById('header').innerHTML = data)
+      .catch(error => console.error('Gagal memuat header:', error));
+    document.addEventListener("DOMContentLoaded", () => {
+      Cesium.Ion.defaultAccessToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIzNzlmMWFhOC1lOTAzLTQ0MzMtODkyYS02OTNhMTVlMzk0YTAiLCJpZCI6MzQzNDE4LCJpYXQiOjE3NTk0NjE1MDJ9.-Vpr_4j0UvSZRDo2NZvgy7b5bhB156_A6Y1898NcEqc";
+      const viewer = new Cesium.Viewer("cesiumContainer", {
+        terrain: Cesium.Terrain.fromWorldTerrain(),
+        baseLayerPicker: true,
+        geocoder: false,
+        homeButton: true,
+        sceneModePicker: true,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: true
+      });
+
+      viewer.fullscreenButton.viewModel._fullscreenElement = document.getElementById("cesiumContainer");
+
+
+      (async function () {
+        const tileset = viewer.scene.primitives.add(
+          await Cesium.Cesium3DTileset.fromIonAssetId(3921484),
+        );
+        ;
+        viewer.scene.primitives.add(tileset);
+        viewer.zoomTo(tileset);
+      })();
+
+      // ====== POV POINTS ======
+      const povPoints = [
+        { name: "POV 1", lon: 110.39424061812008, lat: -7.818842355260372, pKey: "1541817876277824" },
+        { name: "POV 2", lon: 110.39428544479892, lat: -7.818852882863979, pKey: "396859165857561" },
+        { name: "POV 3", lon: 110.39475329633865, lat: -7.818954695987486, pKey: "1078881676126752" },
+        { name: "POV 4", lon: 110.39472886061662, lat: -7.818943303691228, pKey: "116683862071122" }
+      ];
+      const povEntities = [];
+
+      povPoints.forEach(pov => {
+        const entity = viewer.entities.add({
+          name: pov.name,
+          position: Cesium.Cartesian3.fromDegrees(pov.lon, pov.lat, 20),
+          billboard: {
+            image: "https://cdn-icons-png.flaticon.com/512/5169/5169730.png",
+            width: 36,
+            height: 36,
+            heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+          }
+        });
+        entity.pKey = pov.pKey;
+        povEntities.push(entity);
+      });
+
+      viewer.screenSpaceEventHandler.setInputAction(function (movement) {
+        const picked = viewer.scene.pick(movement.position);
+        if (picked && povEntities.includes(picked.id)) {
+          const pKey = picked.id.pKey;
+          window.open(`https://www.mapillary.com/app/?pKey=${pKey}`, "_blank");
+        }
+      }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+document.querySelectorAll('.dokumen-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pdfUrl = btn.getAttribute('data-pdf');
+      const viewer = document.getElementById('pdfViewer');
+      viewer.src = pdfUrl;
+      const modal = new bootstrap.Modal(document.getElementById('pdfModal'));
+      modal.show();
+    });
+  });
+
+    });
+
+  </script>
+</body>
+
+</html>

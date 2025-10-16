@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Informasi Jembatan PROF. IR. KRMT. WREKSODININGRAT</title>
+
+  <!-- Bootstrap & Leaflet -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Cesium -->
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Cesium.js"></script>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+
+  <!-- Mapillary -->
+  <link rel="stylesheet" href="https://unpkg.com/mapillary-js@4.0.0/dist/mapillary.min.css" />
+  <script src="https://unpkg.com/mapillary-js@4.0.0/dist/mapillary.min.js"></script>
+
+  <style>
+    body {
+      background-color: #f8f9fa;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    h4.section-title {
+      text-align: center;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+      color: #002F87;
+      position: relative;
+    }
+
+    h4.section-title::before,
+    h4.section-title::after {
+      content: "";
+      display: inline-block;
+      width: 40px;
+      height: 2px;
+      background-color: #ffb703;
+      vertical-align: middle;
+      margin: 0 10px;
+    }
+
+    .table-informasi {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 2rem;
+    }
+
+    .table-informasi td {
+      border: 1px solid #dee2e6;
+      padding: 10px 12px;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    .label {
+      font-weight: 600;
+      color: #002F87;
+      width: 25%;
+      background: #f1f5ff;
+    }
+
+    .value {
+      width: 25%;
+    }
+
+    #cesiumContainer {
+      height: 500px;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    #map {
+      height: 400px;
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 2rem;
+    }
+
+    .foto-jembatan img {
+      border-radius: 10px;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    #mapillaryPopup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80%;
+      height: 80%;
+      background: #000;
+      z-index: 9999;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #mapillaryClose {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      background: red;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<div id="header"></div>
+
+<h1>Selamat Datang di LINTAS</h1>
+
+<script>
+  fetch("../include/header.html")
+    .then(response => response.text())
+    .then(data => {
+      document.getElementById("header").innerHTML = data;
+    })
+    .catch(error => console.error("Gagal memuat header:", error));
+</script>
+
+<body>
+  <div class="container py-5">
+    <h4 class="text-center mb-4">Informasi Jembatan Muja Muju</h4>
+
+    <!-- Informasi Detail -->
+    <table class="table-informasi">
+      <tr>
+        <td class="label">Nama Ruas Jalan</td>
+        <td class="value">Jalan Kusumanegara</td>
+        <td class="label">Kelurahan</td>
+        <td class="value">Muja Muju</td>
+      </tr>
+      <tr>
+        <td class="label">No. Jembatan</td>
+        <td class="value">2</td>
+        <td class="label">Kecamatan</td>
+        <td class="value">Umbulharjo</td>
+      </tr>
+      <tr>
+        <td class="label">Nama Jembatan</td>
+        <td class="value">Jembatan Muja Muju</td>
+        <td class="label">Latitude</td>
+        <td class="value">-7.7954782° LS</td> 
+      </tr>
+      <tr>
+        <td class="label">Jumlah Lajur</td>
+        <td class="value">2 Lajur, 2 Arah</td>
+        <td class="label">Longitude</td>
+        <td class="value">110,3937648° BT</td>
+      </tr>
+    </table>
+
+    <!-- Visualisasi 3D -->
+    <h4 class="section-title">Visualisasi 3D Jembatan</h4>
+    <div id="cesiumContainer"></div>
+
+    <!-- Peta Lokasi -->
+    <div id="map"></div>
+
+    <!-- Foto Jembatan -->
+    <h4 class="section-title">Foto Jembatan</h4>
+    <div class="row foto-jembatan g-3">
+      <div class="col-md-6">
+        <img src="" alt="Foto 1">
+      </div>
+      <div class="col-md-6">
+        <img src=""
+          alt="Foto 2">
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup Mapillary -->
+  <div id="mapillaryPopup">
+    <button id="mapillaryClose">Tutup</button>
+    <div id="mly" style="width:100%;height:100%;"></div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+
+      /* ====== LEAFLET MAP ====== */
+      const map = L.map('map').setView([-7.802262, 110.397575], 18);
+      L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+      }).addTo(map);
+      L.marker([-7.802262, 110.397575]).addTo(map)
+        .bindPopup('<b>Jembatan Muja Muju')
+        .openPopup();
+
+      /* ====== CESIUM VIEWER ====== */
+      Cesium.Ion.defaultAccessToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIzNzlmMWFhOC1lOTAzLTQ0MzMtODkyYS02OTNhMTVlMzk0YTAiLCJpZCI6MzQzNDE4LCJpYXQiOjE3NTk0NjE1MDJ9.-Vpr_4j0UvSZRDo2NZvgy7b5bhB156_A6Y1898NcEqc";
+      const viewer = new Cesium.Viewer("cesiumContainer", {
+        terrain: Cesium.Terrain.fromWorldTerrain(),
+        baseLayerPicker: true,
+        geocoder: false,
+        homeButton: true,
+        sceneModePicker: true,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: true
+      });
+
+      (async function () {
+        const tileset = viewer.scene.primitives.add(
+          await Cesium.Cesium3DTileset.fromIonAssetId(3921126),
+        );
+        ;
+        viewer.scene.primitives.add(tileset);
+        viewer.zoomTo(tileset);
+      })();
+
+      // ====== POV POINTS ======
+      const povPoints = [
+        { name: "POV 1", lon: 110.3707705, lat: -7.7624518, pKey: "1409776319358081" },
+        { name: "POV 2", lon: 110.3712, lat: -7.7626, pKey: "206814204332463" },
+        { name: "POV 3", lon: 110.3703, lat: -7.7623, pKey: "1409776319358081" }
+      ];
+
+      povPoints.forEach(pov => {
+        viewer.entities.add({
+          name: pov.name,
+          position: Cesium.Cartesian3.fromDegrees(pov.lon, pov.lat, 20),
+          billboard: {
+            image: "https://cdn-icons-png.flaticon.com/512/684/684908.png",
+            width: 36,
+            height: 36,
+            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+          },
+          description: `
+            <div style="text-align:center;">
+              <img src="https://images.mapillary.com/${pov.pKey}/thumb-1024.jpg" style="width:100%;border-radius:8px;">
+              <br>
+              <a href="#" class="open-mapillary" 
+                 data-pkey="${pov.pKey}" 
+                 style="display:inline-block;margin-top:6px;padding:6px 10px;background:#002F87;color:white;border-radius:5px;text-decoration:none;">
+                 👁️ Lihat POV di Popup
+              </a>
+            </div>
+          `
+        });
+      });
+
+      // ====== Tangkap klik di infoBox ======
+      viewer.infoBox.frame.addEventListener("load", () => {
+        const iframeDoc = viewer.infoBox.frame.contentDocument;
+        if (!iframeDoc) return;
+
+        iframeDoc.addEventListener("click", e => {
+          const link = e.target.closest(".open-mapillary");
+          if (!link) return;
+          e.preventDefault();
+
+          const pKey = link.getAttribute("data-pkey");
+
+          // Tampilkan popup
+          const popup = document.getElementById("mapillaryPopup");
+          popup.style.display = "block";
+
+          // Reset isi dulu
+          document.getElementById("mly").innerHTML = "";
+
+          // Tampilkan viewer Mapillary
+          new Mapillary.Viewer({
+            container: "mly",
+            imageId: pKey,
+            clientId: "ISI_CLIENT_ID_MAPILLARY_KAMU_DI_SINI"
+          });
+        });
+      });
+
+      // ====== Tombol tutup popup ======
+      document.getElementById("mapillaryClose").addEventListener("click", () => {
+        document.getElementById("mapillaryPopup").style.display = "none";
+        document.getElementById("mly").innerHTML = "";
+      });
+    });
+  </script>
+</body>
+
+</html>
